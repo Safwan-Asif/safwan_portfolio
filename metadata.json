@@ -1,0 +1,6 @@
+{
+  "name": "Systems Portfolio",
+  "description": "The premium design-system portfolio of Safwan Asif, PM / AI Builder & systems thinker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

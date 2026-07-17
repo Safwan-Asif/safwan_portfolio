@@ -1,0 +1,17 @@
+{
+  "collections": {
+    "inquiries": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "type": { "type": "string" },
+          "message": { "type": "string" },
+          "createdAt": { "type": "string" }
+        },
+        "required": ["name", "email", "type", "message", "createdAt"]
+      }
+    }
+  }
+}
