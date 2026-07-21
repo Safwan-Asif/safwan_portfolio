@@ -36,30 +36,55 @@ export default function ContactFooter() {
     setFormSubmitting(true);
     setFormError('');
 
+    const createdAt = new Date().toISOString();
+    const payload = {
+      spreadsheetUrl: "https://docs.google.com/spreadsheets/d/1fQV32cDp5ua6ukjASzP3B742mKxiGXwezcIxiTe4_EQ/edit?gid=0#gid=0",
+      name: contactForm.name.trim(),
+      email: contactForm.email.trim(),
+      type: contactForm.type,
+      message: contactForm.message.trim(),
+      createdAt
+    };
+
     try {
       const db = getFirebaseDb();
       if (db) {
         // Real Firestore Storage
         await addDoc(collection(db, 'inquiries'), {
-          name: contactForm.name.trim(),
-          email: contactForm.email.trim(),
-          type: contactForm.type,
-          message: contactForm.message.trim(),
-          createdAt: new Date().toISOString()
+          name: payload.name,
+          email: payload.email,
+          type: payload.type,
+          message: payload.message,
+          createdAt: payload.createdAt
         });
         console.log('Successfully saved to Firestore');
       } else {
         // Fallback simulation when Firebase env keys are missing
         console.warn('Firebase configuration missing. Simulated saving inquiry locally.');
         const localInquiries = JSON.parse(localStorage.getItem('inquiries') || '[]');
-        localInquiries.push({
-          name: contactForm.name.trim(),
-          email: contactForm.email.trim(),
-          type: contactForm.type,
-          message: contactForm.message.trim(),
-          createdAt: new Date().toISOString()
-        });
+        localInquiries.push(payload);
         localStorage.setItem('inquiries', JSON.stringify(localInquiries));
+      }
+
+      // Google Sheet Integration via Apps Script Web App
+      const scriptUrl = import.meta.env.VITE_GOOGLE_SCRIPT_URL;
+      if (scriptUrl) {
+        try {
+          // Use mode: 'no-cors' so that browser redirects by Google Apps Script do not trigger CORS preflight blocks
+          await fetch(scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+          console.log('Successfully posted inquiry to Google Sheets integration.');
+        } catch (sheetErr) {
+          console.error('Error posting to Google Sheets:', sheetErr);
+        }
+      } else {
+        console.warn('VITE_GOOGLE_SCRIPT_URL is not set. Google Sheets integration skipped. Please see deployment instructions.');
       }
 
       setFormSubmitting(false);
