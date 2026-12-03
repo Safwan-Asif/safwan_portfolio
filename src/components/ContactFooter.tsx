@@ -26,19 +26,21 @@ export default function ContactFooter() {
     setTimeout(() => setCopiedEmail(false), 2000);
   };
 
+  // Optional direct fallback: paste your deployed Apps Script Web App URL below if not using VITE_GOOGLE_SCRIPT_URL
+  const GOOGLE_SCRIPT_WEB_APP_URL = import.meta.env.VITE_GOOGLE_SCRIPT_URL || '';
+
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!contactForm.name.trim() || !contactForm.email.trim() || !contactForm.message.trim()) {
       setFormError('Please fill in all required fields.');
       return;
     }
-    
+
     setFormSubmitting(true);
     setFormError('');
 
     const createdAt = new Date().toISOString();
     const payload = {
-      spreadsheetUrl: "https://docs.google.com/spreadsheets/d/1fQV32cDp5ua6ukjASzP3B742mKxiGXwezcIxiTe4_EQ/edit?gid=0#gid=0",
       name: contactForm.name.trim(),
       email: contactForm.email.trim(),
       type: contactForm.type,
@@ -47,44 +49,38 @@ export default function ContactFooter() {
     };
 
     try {
-      const db = getFirebaseDb();
-      if (db) {
-        // Real Firestore Storage
-        await addDoc(collection(db, 'inquiries'), {
-          name: payload.name,
-          email: payload.email,
-          type: payload.type,
-          message: payload.message,
-          createdAt: payload.createdAt
+      // Always save locally as a reliable backup without blocking UI
+      const localInquiries = JSON.parse(localStorage.getItem('inquiries') || '[]');
+      localInquiries.push(payload);
+      localStorage.setItem('inquiries', JSON.stringify(localInquiries));
+
+      // Send to Google Apps Script Web App if configured
+      const scriptUrl = GOOGLE_SCRIPT_WEB_APP_URL.trim();
+      if (scriptUrl) {
+        // Using 'text/plain' with 'no-cors' avoids CORS preflight OPTIONS requests on Apps Script
+        await fetch(scriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'text/plain'
+          },
+          body: JSON.stringify(payload)
         });
-        console.log('Successfully saved to Firestore');
-      } else {
-        // Fallback simulation when Firebase env keys are missing
-        console.warn('Firebase configuration missing. Simulated saving inquiry locally.');
-        const localInquiries = JSON.parse(localStorage.getItem('inquiries') || '[]');
-        localInquiries.push(payload);
-        localStorage.setItem('inquiries', JSON.stringify(localInquiries));
       }
 
-      // Google Sheet Integration via Apps Script Web App
-      const scriptUrl = import.meta.env.VITE_GOOGLE_SCRIPT_URL;
-      if (scriptUrl) {
-        try {
-          // Use mode: 'no-cors' so that browser redirects by Google Apps Script do not trigger CORS preflight blocks
-          await fetch(scriptUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(payload)
-          });
-          console.log('Successfully posted inquiry to Google Sheets integration.');
-        } catch (sheetErr) {
-          console.error('Error posting to Google Sheets:', sheetErr);
-        }
-      } else {
-        console.warn('VITE_GOOGLE_SCRIPT_URL is not set. Google Sheets integration skipped. Please see deployment instructions.');
+      // Optional Firestore Storage with a strict timeout so the submit button never hangs
+      const db = getFirebaseDb();
+      if (db) {
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Firestore request timed out')), 4000)
+        );
+        await Promise.race([
+          addDoc(collection(db, 'inquiries'), payload),
+          timeoutPromise
+        ]).catch((firestoreErr) => {
+          console.warn('Firestore write skipped/timed out:', firestoreErr);
+        });
       }
 
       setFormSubmitting(false);
@@ -95,7 +91,6 @@ export default function ContactFooter() {
         type: 'Consultation',
         message: ''
       });
-      // success notification autohides after some time
       setTimeout(() => setContactSuccess(false), 6000);
     } catch (err: any) {
       console.error('Error submitting inquiry:', err);

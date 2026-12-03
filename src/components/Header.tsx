@@ -1,13 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, Cpu, FileCode2, Clock, ShieldCheck } from 'lucide-react';
-import { motion } from 'motion/react';
+import { Clock, ShieldCheck } from 'lucide-react';
 
-interface HeaderProps {
-  onToggleSpec: () => void;
-  showSpec: boolean;
-}
-
-export default function Header({ onToggleSpec, showSpec }: HeaderProps) {
+export default function Header() {
   const [time, setTime] = useState<string>('');
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -83,38 +77,30 @@ export default function Header({ onToggleSpec, showSpec }: HeaderProps) {
         </div>
 
         {/* Navigation CTAs */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-5 sm:gap-6">
           <button
             onClick={() => scrollToSection('products')}
-            className="text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer hidden md:block"
+            className="text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer"
           >
             Products
           </button>
           <button
-            onClick={() => scrollToSection('ecosystem')}
-            className="text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer hidden md:block"
-          >
-            System Map
-          </button>
-          <button
             onClick={() => scrollToSection('skills')}
-            className="text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer hidden md:block"
+            className="text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer"
           >
             Capabilities
           </button>
-
-          {/* Interactive Spec Control Button */}
           <button
-            id="toggle-spec-btn"
-            onClick={onToggleSpec}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-wider transition-all duration-300 ${
-              showSpec 
-                ? 'bg-brand-blue text-white border border-brand-blue' 
-                : 'bg-white/5 hover:bg-white/10 text-white border border-white/10 hover:border-white/20'
-            }`}
+            onClick={() => scrollToSection('experience')}
+            className="text-xs font-medium text-neutral-300 hover:text-white transition-colors cursor-pointer hidden sm:block"
           >
-            <FileCode2 size={12} className={showSpec ? "animate-pulse" : ""} />
-            <span>{showSpec ? 'Close Spec' : 'Blueprint Spec'}</span>
+            Experience
+          </button>
+          <button
+            onClick={() => scrollToSection('contact')}
+            className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white text-white hover:text-black border border-white/15 transition-all duration-200 cursor-pointer"
+          >
+            Connect
           </button>
         </div>
       </div>
